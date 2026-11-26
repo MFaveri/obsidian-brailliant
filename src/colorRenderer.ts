@@ -33,11 +33,12 @@ function parseSource(source: string): { meta: ArtMeta | null; body: string[]; co
   if (!m) {
     return { meta: null, body: lines.filter((l) => l.length > 0 || lines.length === 1), colorLines: null };
   }
+  const parsedMode: "braille" | "ascii" = m[4] === "ascii" ? "ascii" : "braille";
   const meta: ArtMeta = {
     src: m[1],
     cols: parseInt(m[2], 10),
     rows: parseInt(m[3], 10),
-    mode: m[4] as any,
+    mode: parsedMode,
     colorBits: m[6] === "16" ? 16 : 8, // blocos antigos (sem colorbits) eram RGB332/8 bits
   };
   const rest = lines.slice(1);
@@ -62,7 +63,7 @@ function decodeBakedColors(meta: ArtMeta, colorLines: string[]): Uint8ClampedArr
     for (let cy = 0; cy < meta.rows && cy < colorLines.length; cy++) {
       const line = colorLines[cy];
       for (let cx = 0; cx < meta.cols; cx++) {
-        const hex = line.substr(cx * chars, chars);
+        const hex = line.substring(cx * chars, cx * chars + chars);
         if (hex.length < chars) continue;
         const [r, g, b] = meta.colorBits === 16 ? decodeRGB565(hexToWord16(hex)) : decodeRGB332(hexToByte(hex));
         const idx = (cy * meta.cols + cx) * 3;
@@ -70,7 +71,7 @@ function decodeBakedColors(meta: ArtMeta, colorLines: string[]): Uint8ClampedArr
       }
     }
     return colors;
-  } catch (e) {
+  } catch {
     return null;
   }
 }
@@ -121,7 +122,7 @@ async function computeCellColors(
     const bitmap = await createImageBitmap(blob);
     const gridW = meta.mode === "braille" ? meta.cols * 2 : meta.cols;
     const gridH = meta.mode === "braille" ? meta.rows * 4 : meta.rows;
-    const canvas = document.createElement("canvas");
+    const canvas = createEl("canvas");
     canvas.width = gridW;
     canvas.height = gridH;
     const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
@@ -157,7 +158,7 @@ async function computeCellColors(
     }
     colorCache.set(key, colors);
     return { colors };
-  } catch (e) {
+  } catch {
     return null;
   }
 }
@@ -166,16 +167,14 @@ function buildControls(container: HTMLElement, plugin: Img2TextPlugin, canvas: H
   const bar = container.createDiv({ cls: "img2text-controls" });
   bar.createSpan({ text: "Zoom: " });
   const label = bar.createSpan({ text: plugin.settings.zoomPercent + "%" });
-  const slider = bar.createEl("input", { type: "range" }) as HTMLInputElement;
+  const slider = bar.createEl("input", { type: "range" });
   slider.min = "15";
   slider.max = "200";
   slider.step = "5";
   slider.value = String(plugin.settings.zoomPercent);
-  slider.style.verticalAlign = "middle";
-  slider.style.marginLeft = "8px";
+  slider.setCssStyles({ verticalAlign: "middle", marginLeft: "8px" });
   const applyZoom = (pct: number) => {
-    canvas.style.width = pct + "%";
-    canvas.style.height = "auto";
+    canvas.setCssStyles({ width: pct + "%", height: "auto" });
     label.textContent = pct + "%";
   };
   applyZoom(plugin.settings.zoomPercent);
@@ -183,9 +182,9 @@ function buildControls(container: HTMLElement, plugin: Img2TextPlugin, canvas: H
     const pct = parseInt(slider.value, 10);
     applyZoom(pct);
   });
-  slider.addEventListener("change", async () => {
+  slider.addEventListener("change", () => {
     plugin.settings.zoomPercent = parseInt(slider.value, 10);
-    await plugin.saveSettings();
+    void plugin.saveSettings();
   });
 }
 
@@ -244,13 +243,15 @@ export async function renderArtBlock(plugin: Img2TextPlugin, source: string, el:
   // mesmo que a imagem ainda esteja carregando/decodificando.
   const cellH = plugin.settings.cellSize;
   const cellW = Math.round(cellH * 0.58);
-  const canvas = container.createEl("canvas") as HTMLCanvasElement;
+  const canvas = container.createEl("canvas");
   canvas.width = meta.cols * cellW;
   canvas.height = meta.rows * cellH;
-  canvas.style.display = "block";
-  canvas.style.maxWidth = "100%";
-  canvas.style.width = plugin.settings.zoomPercent + "%";
-  canvas.style.height = "auto";
+  canvas.setCssStyles({
+    display: "block",
+    maxWidth: "100%",
+    width: plugin.settings.zoomPercent + "%",
+    height: "auto",
+  });
   buildControls(container, plugin, canvas);
 
   // Caso 1: cores gravadas no próprio bloco — decodificação é síncrona,

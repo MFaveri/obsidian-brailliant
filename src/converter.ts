@@ -35,7 +35,7 @@ async function loadBitmap(bytes: ArrayBuffer, mimeType: string): Promise<ImageBi
 }
 
 function drawToGrid(bitmap: ImageBitmap, pixelW: number, pixelH: number): Uint8ClampedArray {
-  const canvas = document.createElement("canvas");
+  const canvas = createEl("canvas");
   canvas.width = pixelW;
   canvas.height = pixelH;
   const ctx = canvas.getContext("2d", { willReadFrequently: true })!;

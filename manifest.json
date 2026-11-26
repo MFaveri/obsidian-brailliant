@@ -1,8 +1,8 @@
 {
   "id": "brailliant",
   "name": "Brailliant",
-  "version": "1.0.0",
-  "minAppVersion": "1.4.0",
+  "version": "1.0.1",
+  "minAppVersion": "1.6.6",
   "description": "Turns images into vivid Unicode text art that lives entirely inside your notes.",
   "author": "MFaveri",
   "authorUrl": "https://github.com/MFaveri",

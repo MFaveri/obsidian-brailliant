@@ -82,8 +82,8 @@ export default class Img2TextPlugin extends Plugin {
       id: "convert-pick-image",
       name: "Converter imagem do vault em arte de texto (escolher arquivo)",
       editorCallback: (editor: Editor) => {
-        new ImagePickerModal(this.app, async (file) => {
-          await this.insertConvertedArt(editor, file);
+        new ImagePickerModal(this.app, (file) => {
+          void this.insertConvertedArt(editor, file);
         }).open();
       },
     });
@@ -127,7 +127,8 @@ export default class Img2TextPlugin extends Plugin {
   }
 
   async loadSettings() {
-    this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+    const loaded = (await this.loadData()) as Partial<Img2TextSettings> | null;
+    this.settings = Object.assign({}, DEFAULT_SETTINGS, loaded ?? {});
   }
 
   async saveSettings() {
@@ -306,7 +307,7 @@ class Img2TextSettingTab extends PluginSettingTab {
   display(): void {
     const { containerEl } = this;
     containerEl.empty();
-    containerEl.createEl("h2", { text: "Image to Text Art" });
+    new Setting(containerEl).setName("Image to Text Art").setHeading();
 
     new Setting(containerEl)
       .setName("Modo de conversão")
@@ -388,7 +389,7 @@ class Img2TextSettingTab extends PluginSettingTab {
         })
       );
 
-    containerEl.createEl("h3", { text: "Visualizador (preview)" });
+    new Setting(containerEl).setName("Visualizador (preview)").setHeading();
 
     new Setting(containerEl)
       .setName("Colorir na pré-visualização")
@@ -407,7 +408,6 @@ class Img2TextSettingTab extends PluginSettingTab {
         s
           .setLimits(15, 200, 5)
           .setValue(this.plugin.settings.zoomPercent)
-          .setDynamicTooltip()
           .onChange(async (v) => {
             this.plugin.settings.zoomPercent = v;
             await this.plugin.saveSettings();
