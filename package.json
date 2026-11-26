@@ -1,6 +1,6 @@
 {
   "name": "obsidian-brailliant",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Turns images into vivid Unicode text art that lives entirely inside your Obsidian notes.",
   "main": "main.js",
   "scripts": {

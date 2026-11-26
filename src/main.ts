@@ -5,6 +5,7 @@ import {
   Plugin,
   PluginSettingTab,
   Setting,
+  SettingDefinitionItem,
   TFile,
   FuzzySuggestModal,
   Notice,
@@ -302,6 +303,89 @@ class Img2TextSettingTab extends PluginSettingTab {
   constructor(app: App, plugin: Img2TextPlugin) {
     super(app, plugin);
     this.plugin = plugin;
+  }
+
+  // Alimenta a busca global de configurações do Obsidian (1.13+) com os
+  // mesmos campos renderizados em display() abaixo. display() continua
+  // sendo quem efetivamente desenha a aba quando ela está aberta.
+  getSettingDefinitions(): SettingDefinitionItem[] {
+    return [
+      {
+        type: "group",
+        heading: "Image to Text Art",
+        items: [
+          {
+            name: "Modo de conversão",
+            desc: "Braille = muito mais detalhe por caractere. ASCII = visual clássico, menos detalhe.",
+            control: {
+              type: "dropdown",
+              key: "mode",
+              options: { braille: "Braille Unicode", ascii: "ASCII clássico" },
+            },
+          },
+          {
+            name: "Colunas (largura em caracteres)",
+            desc: "Mais colunas = mais detalhe. Para fotos reais use 180–300+ (texto fica grande, mas o zoom do preview compensa).",
+            control: { type: "number", key: "columns", min: 20, max: 2000 },
+          },
+          {
+            name: "Inverter cores",
+            desc: "Use se a imagem original for clara sobre fundo escuro.",
+            control: { type: "toggle", key: "invert" },
+          },
+          {
+            name: "Dithering (Floyd–Steinberg)",
+            desc: "Recomendado: melhora muito a percepção de tons de cinza em fotos.",
+            control: { type: "toggle", key: "dither" },
+          },
+          {
+            name: "Gamma",
+            desc: "1.0 = neutro. >1 escurece meios-tons, <1 clareia.",
+            control: { type: "number", key: "gamma", min: 0.1, max: 5 },
+          },
+          {
+            name: "Gravar cores no bloco (independente da imagem original)",
+            desc: "Grava a cor de cada célula dentro do próprio bloco de texto (RGB565, ~4 caracteres/célula). Com isso ligado, você pode apagar a imagem original depois e a arte colorida continua funcionando. Aumenta o tamanho da nota.",
+            control: { type: "toggle", key: "bakeColors" },
+          },
+          {
+            name: "Excluir a imagem original após converter",
+            desc: 'Move o arquivo de imagem para a lixeira do vault assim que a conversão terminar. Só exclui se "Gravar cores" estiver ligado.',
+            control: { type: "toggle", key: "deleteOriginalAfterConvert" },
+          },
+        ],
+      },
+      {
+        type: "group",
+        heading: "Visualizador (preview)",
+        items: [
+          {
+            name: "Colorir na pré-visualização",
+            desc: "Recoloriza cada caractere com a cor real da imagem original (precisa que a imagem ainda esteja no vault).",
+            control: { type: "toggle", key: "colorizePreview" },
+          },
+          {
+            name: "Zoom padrão do visualizador (%)",
+            desc: "Afastar a imagem (valores menores) costuma melhorar muito a leitura em fotos.",
+            control: { type: "slider", key: "zoomPercent", min: 15, max: 200, step: 5 },
+          },
+          {
+            name: "Tamanho da célula (px)",
+            desc: "Resolução interna do canvas por caractere antes do zoom.",
+            control: { type: "number", key: "cellSize", min: 6, max: 64 },
+          },
+        ],
+      },
+    ];
+  }
+
+  getControlValue(key: string): unknown {
+    return (this.plugin.settings as unknown as Record<string, unknown>)[key];
+  }
+
+  setControlValue(key: string, value: unknown): void {
+    (this.plugin.settings as unknown as Record<string, unknown>)[key] = value;
+    void this.plugin.saveSettings();
   }
 
   display(): void {
